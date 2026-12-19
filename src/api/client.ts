@@ -7,7 +7,7 @@
  */
 import type { DatasetKey } from '../config';
 import type {
-  DistrictCard, DistrictList, Envelope, GaaDepartment, GaaEnvelope, GaaProgram, Overview, ProjectDetail, ProjectList, ProjectRow,
+  BicamDepartment, BicamEnvelope, BicamOverview, DistrictCard, DistrictList, Envelope, GaaDepartment, GaaEnvelope, GaaProgram, Overview, ProjectDetail, ProjectList, ProjectRow,
 } from './types';
 
 /** The API's page-size ceiling for project lists. */
@@ -18,6 +18,8 @@ export const MAX_ROWS_PER_QUERY = 4000;
 export const GAA_PAGE_SIZE = 500;
 /** A place matching more GAA program families than this in one department is cut there, and said so. */
 export const MAX_GAA_PROGRAMS = 6000;
+/** Bicam lists page by cursor at up to 5,000 rows; a place query should never approach this. */
+export const MAX_BICAM_ROWS = 5000;
 
 export type Params = Record<string, string | number | undefined>;
 
@@ -42,6 +44,10 @@ export interface Client {
   project(dataset: DatasetKey, id: string): Promise<Envelope<ProjectDetail>>;
   district(id: string): Promise<Envelope<DistrictCard>>;
   districts(params?: Params): Promise<Envelope<DistrictList>>;
+  /** FY2027 bicameral conference overview: departments, annexes and the standing notice. */
+  bicamOverview(): Promise<BicamEnvelope<BicamOverview>>;
+  /** Every row one bicam department returns for a query, page by page. */
+  allBicamRows(departmentId: string, filters: Params): Promise<{ first: BicamEnvelope<BicamDepartment>; rows: BicamDepartment['rows']; truncated: boolean }>;
   /** Absolute URL for an API path, for "see the data" links. */
   href(path: string, params?: Params): string;
   /** GAA FY2020–2026: the departments. */
@@ -105,6 +111,19 @@ export function createClient(base: string): Client {
     return { first, rows, truncated: Boolean(cursor) };
   }
 
+  async function allBicamRows(departmentId: string, filters: Params) {
+    const path = `/api/v1/bicam/2027/departments/${encodeURIComponent(departmentId)}`;
+    const first = await json<BicamEnvelope<BicamDepartment>>(path, { ...filters, limit: 1000 });
+    const rows = [...first.data.rows];
+    let cursor = first.next_cursor;
+    while (cursor && rows.length < MAX_BICAM_ROWS) {
+      const page = await json<BicamEnvelope<BicamDepartment>>(path, { ...filters, limit: 1000, cursor });
+      rows.push(...page.data.rows);
+      cursor = page.next_cursor;
+    }
+    return { first, rows: rows.slice(0, MAX_BICAM_ROWS), truncated: Boolean(cursor) };
+  }
+
   async function allProjects(dataset: DatasetKey, filters: Params) {
     const path = `/datasets/${dataset}/projects`;
     const first = await get<ProjectList>(path, { ...filters, limit: PAGE_SIZE, offset: 0 });
@@ -128,6 +147,8 @@ export function createClient(base: string): Client {
     href,
     gaaDepartments: () => json<GaaEnvelope<GaaDepartment[]>>('/api/v1/gaa/departments'),
     gaaPrograms,
+    bicamOverview: () => json<BicamEnvelope<BicamOverview>>('/api/v1/bicam/2027'),
+    allBicamRows,
     overview: () => get<Overview>(''),
     allProjects,
     project: (dataset, id) => get<ProjectDetail>(`/datasets/${dataset}/projects/${encodeURIComponent(id)}`),

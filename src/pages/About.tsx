@@ -17,6 +17,7 @@ const READING_RULES = [
   'These are amounts in the budget documents, not money spent.',
   'Amounts are pesos, as each document publishes them. A dash means that document has no such line; it does not mean zero.',
   'The NEP and the House bill are two versions of one budget. Compare them; never add them together.',
+  'The Senate version and the bicameral conference amount are later stages of the same budget. A bicam amount is the conference\'s work in progress: decided and carried-over lines are approved by BetterGov\'s encoders, while pending lines still carry their starting amount.',
   '“In the House bill only” and “In the NEP only” are candidates: leads to check, not confirmed insertions or deletions. Some are lines that were renamed or re-scoped.',
   '“Unconfirmed match” marks a pairing made on a similar name rather than an exact one.',
   'A DPWH office that serves several districts (Tier B) is shown whole; its money is never split between them. Money under the DPWH Central Office or a regional office is on no district card.',
@@ -54,8 +55,9 @@ function AboutView({ scope, overview }: { scope: ScopeResult; overview: Overview
         title={`Where these ${plural(scope.projects.length, 'project')} come from`}
       >
         <p>
-          Every figure comes from the BetterGov.ph Budget API, which sets the House bill against the NEP project by project.
-          This portal asks the API the questions below and shows every line it gets back.
+          Every figure comes from the BetterGov.ph Budget API, which sets the House bill, the Senate's version and the
+          bicameral conference against the NEP project by project. This portal asks the API the questions below and shows
+          every line it gets back.
         </p>
       </PageHead>
 
@@ -88,6 +90,47 @@ function AboutView({ scope, overview }: { scope: ScopeResult; overview: Overview
           {municipalities.length > 0 &&
             ` The By-municipality view reads the town from the title too: a line is counted under ${municipalities.join(', ')} when its title names it, and under none when it names no town.`}
         </p>
+      </section>
+
+      <section className="section" aria-labelledby="bicam-h">
+        <h2 id="bicam-h" className="section-h">The bicameral conference figures</h2>
+        {scope.bicamError ? (
+          <p className="state state-error">The bicameral conference data did not load: {scope.bicamError}</p>
+        ) : !scope.bicam ? (
+          <p className="state">The bicameral conference data is unavailable.</p>
+        ) : (
+          <>
+            <p className="section-lede">
+              The conference's version of these lines comes from the same questions, repeated against the department each
+              program's annex names. The conference endpoint has no region filter, so a broad name can return rows from other
+              regions; rows are attached by project id, and only a line already in this portal can match.{' '}
+              {count(scope.bicam.matched)} of the portal's projects matched a bicam project row;
+              {scope.bicam.errors ? ` ${count(scope.bicam.errors)} bicam queries failed.` : ' every bicam query loaded.'}
+            </p>
+            <div className="table queries bicam-queries" role="table" aria-label="Bicam queries">
+              <div className="tr th" role="row">
+                <span role="columnheader">Bicam rows for lines that…</span>
+                <span role="columnheader">Program</span>
+                <span role="columnheader" className="r">Rows</span>
+                <span role="columnheader" className="r">Check it</span>
+              </div>
+              {scope.bicam.queries.map((q, i) => (
+                <div className="tr" role="row" key={i}>
+                  <span role="cell">
+                    {q.kind === 'office' ? <>are listed under <strong>{q.label}</strong></> : <>have a title naming <strong>{q.label}</strong></>}
+                    <span className="muted small"> · {q.q}{q.error ? ` · ${q.error}` : ''}</span>
+                  </span>
+                  <span role="cell">{label(q.dataset)}</span>
+                  <span role="cell" className="r num">{count(q.rows)}{q.truncated ? '+' : ''}</span>
+                  <span role="cell" className="r"><External href={q.api}>API</External></span>
+                </div>
+              ))}
+            </div>
+            <p className="fine">
+              {scope.bicam.notice} Amounts built {date(scope.bicam.amountsBuiltAt)}.
+            </p>
+          </>
+        )}
       </section>
 
       <GaaQuestions />

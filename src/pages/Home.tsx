@@ -7,7 +7,7 @@ import { Await, Disclaimers, ReasonTags, StatusChip } from '../components/Bits';
 import { PageHead } from '../components/Chrome';
 import OfficesSection from '../components/OfficesSection';
 import { projectsCsv, downloadText } from '../lib/csv';
-import { count, php, phpDelta, plural } from '../lib/format';
+import { bicamStateLabel, count, php, phpDelta, plural } from '../lib/format';
 import { usePortal } from '../lib/portal-context';
 import { summarise, type ScopedProject, type ScopeResult, type Summary } from '../lib/scope';
 import { useTitle } from '../lib/use-title';
@@ -16,9 +16,10 @@ const PAGE = 100;
 /** The `mun` filter value for rows whose title names no configured municipality. */
 const NO_TOWN = '_none';
 
-type Sort = 'house' | 'nep' | 'change' | 'title';
+type Sort = 'house' | 'bicam' | 'nep' | 'change' | 'title';
 const SORTS: Record<Sort, { label: string; cmp: (a: ScopedProject, b: ScopedProject) => number }> = {
   house: { label: 'House bill amount', cmp: (a, b) => (b.house_php ?? -1) - (a.house_php ?? -1) },
+  bicam: { label: 'Bicam amount', cmp: (a, b) => (b.bicam_php ?? -1) - (a.bicam_php ?? -1) },
   nep: { label: 'NEP amount', cmp: (a, b) => (b.nep_php ?? -1) - (a.nep_php ?? -1) },
   change: { label: 'Size of change', cmp: (a, b) => Math.abs(b.delta_php ?? 0) - Math.abs(a.delta_php ?? 0) },
   title: { label: 'Name', cmp: (a, b) => a.title.localeCompare(b.title) },
@@ -106,20 +107,21 @@ function Projects({ scope, datasets }: { scope: ScopeResult; datasets: DatasetIn
 
   // Per municipality: the rows whose title names it (a row can name two).
   const munCells = useMemo(() => {
-    const cells = new Map<string, { rows: number; house_php: number }>();
-    for (const m of munNames) cells.set(m, { rows: 0, house_php: 0 });
-    const untagged = { rows: 0, house_php: 0 };
+    const cells = new Map<string, { rows: number; bicam_php: number }>();
+    for (const m of munNames) cells.set(m, { rows: 0, bicam_php: 0 });
+    const untagged = { rows: 0, bicam_php: 0 };
     for (const p of all) {
+      const amount = p.bicam_php ?? p.house_php ?? 0;
       if (!p.towns.length) {
         untagged.rows++;
-        untagged.house_php += p.house_php ?? 0;
+        untagged.bicam_php += amount;
         continue;
       }
       for (const t of p.towns) {
         const c = cells.get(t);
         if (c) {
           c.rows++;
-          c.house_php += p.house_php ?? 0;
+          c.bicam_php += amount;
         }
       }
     }
@@ -148,13 +150,18 @@ function Projects({ scope, datasets }: { scope: ScopeResult; datasets: DatasetIn
   return (
     <>
       <PageHead
-        eyebrow={<>FY 2027<span className="sep">·</span>NEP and House Bill 10858<span className="sep">·</span>{name}</>}
+        eyebrow={<>FY 2027<span className="sep">·</span>NEP, House Bill 10858 and the bicameral conference<span className="sep">·</span>{name}</>}
         title={`${plural(summary.rows, 'project')} for ${name} in the 2027 budget`}
       >
         <Lede summary={summary} />
       </PageHead>
 
       <Stats summary={summary} programName={programName} />
+      {scope.bicam ? (
+        <p className="fine">{scope.bicam.notice}</p>
+      ) : scope.bicamError ? (
+        <p className="fine">The bicameral conference figures did not load ({scope.bicamError}); the NEP and House bill figures are unaffected.</p>
+      ) : null}
 
       <OfficesSection />
 
@@ -163,7 +170,7 @@ function Projects({ scope, datasets }: { scope: ScopeResult; datasets: DatasetIn
           <h2 id="munis-h" className="section-h">By municipality</h2>
           <div className="groups groups-munis" role="group" aria-label="Filter by municipality">
             {munNames.map((m) => {
-              const cell = munCells.cells.get(m) ?? { rows: 0, house_php: 0 };
+              const cell = munCells.cells.get(m) ?? { rows: 0, bicam_php: 0 };
               const active = mun === m;
               return (
                 <button
@@ -176,7 +183,7 @@ function Projects({ scope, datasets }: { scope: ScopeResult; datasets: DatasetIn
                 >
                   <span className="group-label">{m}</span>
                   <span className="group-count num">{count(cell.rows)}</span>
-                  <span className="group-php num">{cell.rows ? php(cell.house_php) : '—'}</span>
+                  <span className="group-php num">{cell.rows ? php(cell.bicam_php) : '—'}</span>
                 </button>
               );
             })}
@@ -190,13 +197,14 @@ function Projects({ scope, datasets }: { scope: ScopeResult; datasets: DatasetIn
               >
                 <span className="group-label">No town named</span>
                 <span className="group-count num">{count(munCells.untagged.rows)}</span>
-                <span className="group-php num">{php(munCells.untagged.house_php)}</span>
+                <span className="group-php num">{php(munCells.untagged.bicam_php)}</span>
               </button>
             )}
           </div>
           <p className="fine">
             The documents record no municipality; a project is counted under a town when its title names it. A line naming
-            two towns counts under each, and a project whose title names no town is under none.
+            two towns counts under each, and a project whose title names no town is under none. Amounts are the bicam
+            conference figure where it has the line, otherwise the House bill.
           </p>
         </section>
       )}
@@ -303,6 +311,7 @@ function Projects({ scope, datasets }: { scope: ScopeResult; datasets: DatasetIn
           <p className="filter-sums">
             These {count(filtered.length)}: NEP {php(filteredSummary.nep.php)} on {count(filteredSummary.nep.rows)}
             <span className="sep">·</span>House bill {php(filteredSummary.house.php)} on {count(filteredSummary.house.rows)}
+            <span className="sep">·</span>Bicam {php(filteredSummary.bicam.php)} on {count(filteredSummary.bicam.rows)}
             <span className="sep">·</span>
             <button type="button" className="link-button" onClick={() => { setParams(new URLSearchParams(), { replace: true }); setShown(PAGE); }}>
               Clear filters
@@ -322,8 +331,9 @@ function Projects({ scope, datasets }: { scope: ScopeResult; datasets: DatasetIn
         )}
 
         <p className="fine">
-          Amounts are in pesos, as each document publishes them. A dash means that document has no such line. The NEP
-          and the House bill are two versions of one budget: their totals are compared, never added.
+          Amounts are in pesos, as each document publishes them. A dash means that document has no such line. The NEP,
+          House bill, Senate and bicameral conference are versions of one budget: their totals are compared, never added.
+          Bicam amounts are the conference's work in progress until the committee report is ratified.
         </p>
       </section>
 
@@ -354,7 +364,8 @@ function Lede({ summary }: { summary: Summary }) {
   return (
     <p>
       The NEP lists {count(summary.nep.rows)} of them, for {php(summary.nep.php)}; the House bill lists{' '}
-      {count(summary.house.rows)}, for {php(summary.house.php)}.{' '}
+      {count(summary.house.rows)}, for {php(summary.house.php)}. The bicameral conference's amount stands at{' '}
+      {php(summary.bicam.php)} on {count(summary.bicam.rows)} lines, with pending lines still carrying their starting amount.{' '}
       {added || dropped ? (
         <>
           {plural(added, 'project is', 'projects are')} in the House bill only and {count(dropped)} in the NEP only: candidates
@@ -390,9 +401,9 @@ function Stats({ summary, programName }: { summary: Summary; programName: (k: Da
         <dd className="stat-sub">{plural(summary.house.rows, 'project')} · compared with the NEP, not added</dd>
       </div>
       <div>
-        <dt className="label">In the House bill only</dt>
-        <dd className="stat num">{count(summary.groups.house_only.rows)}</dd>
-        <dd className="stat-sub">{php(summary.groups.house_only.house_php)} · insertion candidates</dd>
+        <dt className="label">Bicam</dt>
+        <dd className="stat num stat-accent">{php(summary.bicam.php)}</dd>
+        <dd className="stat-sub">{plural(summary.bicam.rows, 'project')} · conference amount, not law</dd>
       </div>
     </dl>
   );
@@ -407,6 +418,7 @@ function ProjectTable({ rows, programName }: { rows: ScopedProject[]; programNam
         <span role="columnheader">Status</span>
         <span role="columnheader" className="r">NEP</span>
         <span role="columnheader" className="r">House bill</span>
+        <span role="columnheader" className="r">Bicam</span>
         <span role="columnheader" className="r">Change</span>
       </div>
       {rows.map((p) => (
@@ -430,6 +442,10 @@ function ProjectTable({ rows, programName }: { rows: ScopedProject[]; programNam
           <span role="cell" className="td-status"><StatusChip group={p.bridge_group} label={p.status_label} held={p.held} /></span>
           <span role="cell" className="r num" data-label="NEP">{php(p.nep_php)}</span>
           <span role="cell" className="r num strong" data-label="House bill">{php(p.house_php)}</span>
+          <span role="cell" className="r num" data-label="Bicam">
+            {php(p.bicam_php)}
+            {p.bicam_status && <span className={`bicam-state bicam-${p.bicam_status}`}>{bicamStateLabel(p.bicam_status)}</span>}
+          </span>
           <span role="cell" className={`r num delta ${(p.delta_php ?? 0) > 0 ? 'up' : (p.delta_php ?? 0) < 0 ? 'down' : ''}`} data-label="Change">
             {phpDelta(p.delta_php)}
           </span>

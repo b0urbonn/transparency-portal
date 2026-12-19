@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import type { Envelope, ProjectDetail, Version } from '../api/types';
 import { DATASET_KEYS, shortNameOf, type DatasetKey } from '../config';
 import { Await, Disclaimers, External, ReasonTags, StatusChip } from '../components/Bits';
-import { phpDelta, phpFull } from '../lib/format';
+import { bicamStateLabel, phpDelta, phpFull } from '../lib/format';
 import { usePortal, type Async } from '../lib/portal-context';
 import { projectKey } from '../lib/scope';
 import { reportHref } from '../lib/report';
@@ -121,6 +121,30 @@ function ProjectView({ env }: { env: Envelope<ProjectDetail> }) {
             The NEP and the House bill are two versions of one budget, so the amounts are compared, never added. Open the
             page to check the figure against the document itself.
           </p>
+
+          {(inScope?.senate_php != null || inScope?.bicam_php != null) && (
+            <>
+              <h3 className="sub-h">Bicameral conference</h3>
+              <table className="amounts">
+                <tbody>
+                  <tr>
+                    <th scope="row">Senate, third reading</th>
+                    <td className="num r" title={phpFull(inScope?.senate_php)}>{phpFull(inScope?.senate_php)}</td>
+                    <td className="r" />
+                  </tr>
+                  <tr>
+                    <th scope="row">Bicam amount</th>
+                    <td className="num r" title={phpFull(inScope?.bicam_php)}>{phpFull(inScope?.bicam_php)}</td>
+                    <td className="r">{inScope?.bicam_status ? bicamStateLabel(inScope.bicam_status) : '—'}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p className="fine">
+                Conference figures are the bicameral conference's work in progress, not law. A pending line still carries
+                its starting amount until the committee report is out and both chambers ratify it.
+              </p>
+            </>
+          )}
 
           {p.labels.flags.length > 0 && (
             <>

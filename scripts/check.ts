@@ -13,7 +13,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { argv, cwd, env, exit } from 'node:process';
 import type { PortalConfig } from '../src/config.ts';
-import { createClient } from '../src/api/client.ts';
+import { createClient, MAX_BICAM_ROWS } from '../src/api/client.ts';
 import { configProblems, DEFAULT_API } from '../src/config.ts';
 import { resolveScope, summarise } from '../src/lib/scope.ts';
 import { departmentShort, gaaYearTotals, resolveGaa } from '../src/lib/gaa.ts';
@@ -70,6 +70,15 @@ async function main() {
   console.log(`\nIn the portal: ${count(s.rows)} lines (${count(scope.excluded.length)} excluded by hand)`);
   console.log(`  NEP:        ${php(s.nep.php)} on ${count(s.nep.rows)} lines`);
   console.log(`  House bill: ${php(s.house.php)} on ${count(s.house.rows)} lines`);
+  if (scope.bicam) {
+    console.log(`  Bicam:      ${php(s.bicam.php)} on ${count(s.bicam.rows)} lines · ${count(scope.bicam.matched)} of the portal's projects matched`);
+    for (const q of scope.bicam.queries) {
+      if (q.error) problems.push(`bicam query for ${q.dataset} "${q.label}": ${q.error}`);
+      if (q.truncated) problems.push(`bicam query for ${q.dataset} "${q.label}" matched more than ${count(MAX_BICAM_ROWS)} rows; make q narrower.`);
+    }
+  } else {
+    problems.push(`the bicameral conference data did not load${scope.bicamError ? `: ${scope.bicamError}` : ''}`);
+  }
   console.log('  Compared, never added.');
   for (const [g, c] of Object.entries(s.groups)) if (c.rows) console.log(`  ${g.padEnd(13)} ${count(c.rows)}`);
   for (const [d, c] of Object.entries(s.byDataset)) console.log(`  program ${d.padEnd(5)} ${count(c.rows)}`);

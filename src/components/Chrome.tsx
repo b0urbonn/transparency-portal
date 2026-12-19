@@ -95,7 +95,7 @@ export function Footer() {
     <footer className="footer">
       <div className="page footer-inner">
         <p className="footer-source">
-          Source: NEP FY 2027 and House Bill 10858 · via the BetterGov.ph Budget API
+          Source: NEP FY 2027, House Bill 10858, the Senate's version and the bicameral conference · via the BetterGov.ph Budget API
           {meta && <> · data built {date(meta.built_at)}</>}
         </p>
         {meta && <p className="footer-notice">{meta.notice}</p>}

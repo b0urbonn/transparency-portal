@@ -232,7 +232,7 @@
 .table { border-top: 1px solid var(--ink); }
 .tr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 210px 110px 110px 110px;
+  grid-template-columns: minmax(0, 1fr) 210px 95px 95px 125px 105px;
   gap: 16px;
   align-items: start;
   padding: 12px 0;
@@ -255,7 +255,20 @@
 .project-meta .label { color: var(--ink-2); }
 .delta.up { color: var(--positive); }
 .delta.down { color: var(--negative); }
+.bicam-state {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.bicam-state.bicam-decided,
+.bicam-state.bicam-carried_over { color: var(--positive); }
+.bicam-state.bicam-pending { color: var(--ink-3); }
 .queries .tr { grid-template-columns: minmax(0, 1fr) 120px 80px 80px 70px; }
+.queries.bicam-queries .tr { grid-template-columns: minmax(0, 1fr) 120px 80px 90px; }
 
 .more { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
 

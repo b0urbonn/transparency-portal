@@ -64,7 +64,8 @@ export default function Enacted() {
       >
         <p>
           The General Appropriations Act (GAA) is the budget Congress passes and the President signs each year: the authority to
-          spend, not the money spent. These are the budgets for {FIRST} to {LAST}; the 2027 budget is still a bill.
+          spend, not the money spent. These are the budgets for {FIRST} to {LAST}; the 2027 budget is still a bill, and the
+          bicameral conference's committee report is not out yet.
         </p>
       </PageHead>
 
@@ -100,7 +101,7 @@ export default function Enacted() {
             </>
           )}
           <li>A DPWH office’s yearly figure is its whole budget, as the GAA lists it under that office. An office that serves several districts is shown whole, never split.</li>
-          <li>The 2027 figures are the NEP and the House bill, not law. They are shown beside the enacted years, never added to them.</li>
+          <li>The 2027 figures are the NEP and the House bill, not law. They are shown beside the enacted years, never added to them; the bicameral conference amount is on the projects page.</li>
         </ul>
       </section>
     </main>

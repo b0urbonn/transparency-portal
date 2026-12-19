@@ -22,6 +22,14 @@ export function phpDelta(n: number | null | undefined): string {
   return (n > 0 ? '+' : '−') + php(Math.abs(n));
 }
 
+/** The bicameral conference's per-line state in words. */
+export function bicamStateLabel(status: string | null | undefined): string {
+  if (status === 'decided') return 'conference decided';
+  if (status === 'carried_over') return 'carried over';
+  if (status === 'pending') return 'pending';
+  return status ? status.replace(/_/g, ' ') : '';
+}
+
 export function count(n: number): string {
   return n.toLocaleString('en-US');
 }

@@ -1,7 +1,8 @@
 # The API this portal reads
 
 Everything comes from the public, read-only, CORS-open BetterGov.ph Budget API
-(`https://budget.bettergov.ph/api/v1`), FY 2027 House bill section. Reference:
+(`https://budget.bettergov.ph/api/v1`), FY 2027 House bill section and the
+bicameral conference that followed it. Reference:
 <https://budget.bettergov.ph/docs>; OpenAPI: `/api/v1/openapi.json`.
 
 | Request | Used for |
@@ -10,6 +11,8 @@ Everything comes from the public, read-only, CORS-open BetterGov.ph Budget API
 | `GET /api/v1/hgab/2027/datasets/dpwh/projects?office=…` | Every DPWH line under one office, plus the office's tier and the districts it serves (`office_lens`) |
 | `GET /api/v1/hgab/2027/datasets/{program}/projects?q=…` | Every line in a program whose title names a place |
 | `GET /api/v1/hgab/2027/datasets/{program}/projects/{id}` | One project: every version's amount and PDF page, match and reading labels, notes |
+| `GET /api/v1/bicam/2027` | The conference overview: annexes map each program to its department, and `meta.notice` is the standing caveat |
+| `GET /api/v1/bicam/2027/departments/{id}?q=…` | The same scope queries repeated against the department: Senate and bicam amounts by project id (`kind: "project"`) |
 | `GET /api/v1/hgab/2027/districts/{id}` | A district card: representative, offices, tiers, 2027 figures |
 | `GET /api/v1/hgab/2027/districts` | `npm run setup` only: every district and office, to find names and ids |
 | `GET /api/v1/gaa/departments` | The 38 GAA departments, to search each one |
@@ -36,6 +39,12 @@ Every response carries `meta` (with `notice`, the source commit and build date) 
   second reading for the other three programs (their lists are the same at both
   readings).
 - `delta_php` is null when one version has no such line.
+- Bicam rows are matched to portal projects by id (`<dataset>:<id>`), not by
+  title. Only `kind: "project"` rows are used; budget lines under a project are
+  not added to project figures. The department endpoint has no region filter,
+  so broad names can return rows from other regions; only ids already in the
+  portal can attach. `status` is `decided`, `carried_over` or `pending`;
+  `pending` means `bicam_php` is still the starting amount.
 
 ## The enacted budgets (GAA, 2020–2026)
 

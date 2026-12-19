@@ -2,8 +2,9 @@
 
 A small, forkable website that shows citizens **every FY 2027 budget project** for one
 LGU (province, city or municipality) or one DPWH district engineering office: what the
-NEP gave it, what the House bill (House Bill 10858) gives it, what was added or dropped,
-and the page of the source document each figure is on. Beside it, the **enacted budgets
+NEP gave it, what the House bill (House Bill 10858), the Senate and the bicameral
+conference give it, what was added or dropped, and the page of the source document
+each figure is on. Beside it, the **enacted budgets
 of 2020 to 2026** for the same area: each DPWH office's budget year by year, and every
 program or project in any department whose name names the place.
 
@@ -38,9 +39,9 @@ writes `portal.config.ts`. That file is the only one a fork needs to change.
 
 | Page | What is on it |
 | --- | --- |
-| **Projects** (`/`) | The headline figures; the DPWH offices in scope (`#offices`), each with its 2027 figures, tier and status counts, and under it the legislative districts it serves with their representatives (a shared office's money is shown once, never split); the six statuses; and every project with search, filters (program, status, DPWH office, reason), sorting and a CSV download. An office's line count or status opens the list filtered to it. Filters live in the URL, so a filtered list can be shared. |
+| **Projects** (`/`) | The headline figures, including the bicameral conference amount; the DPWH offices in scope (`#offices`), each with its 2027 figures, tier and status counts, and under it the legislative districts it serves with their representatives (a shared office's money is shown once, never split); the six statuses; and every project with its NEP, House bill and bicam amounts, search, filters (program, status, DPWH office, reason), sorting and a CSV download. An office's line count or status opens the list filtered to it. Filters live in the URL, so a filtered list can be shared. |
 | **Budgets 2020–2026** (`/gaa`) | The enacted budgets (GAA) for the same area: each DPWH office's whole budget by year, grouped by Congress, with the 2027 NEP and House bill beside it but apart; the yearly totals of the programs that name the place (click a year to filter); and every such program or project, in any department, with its amount in each year, search, department and year filters, and a CSV download. |
-| **A project** (`/projects/:program/:id`) | The amount in every version with a link to the exact PDF page, how the two versions were matched, notes on the line, and why it is in this portal. |
+| **A project** (`/projects/:program/:id`) | The amount in every version with a link to the exact PDF page, the Senate and bicam amounts where the conference has them, how the two versions were matched, notes on the line, and why it is in this portal. |
 | **About the data** (`/about`) | Every question the portal asks the API, for 2027 and for 2020–2026, with counts and a link to check each one, every line removed by hand and why, the source documents, plain-language rules and terms, and the notices. |
 
 ## How a portal decides which projects are its own
@@ -98,8 +99,8 @@ These come from the API and the comparison behind it. A fork should keep them.
 
 - Amounts are integer pesos as published. A dash means "this document has no such
   line", never zero.
-- The NEP and the House bill are two versions of one budget: they are **compared, never
-  added**.
+- The NEP, House bill, Senate version and bicameral conference amount are versions of one budget:
+  they are **compared, never added**. A bicam amount is the conference's work in progress, not law.
 - "In the House bill only" and "In the NEP only" are **candidates**: leads to check,
   not confirmed insertions or deletions. Unconfirmed matches are flagged on every row.
 - A DPWH office that serves several districts (Tier B) is shown whole; its money is

@@ -1,11 +1,11 @@
 /**
- * The parts of the BetterGov.ph Budget API (`/api/v1/hgab/2027/*`) the portal
- * reads. Field names are the API's. Full reference:
- * https://budget.bettergov.ph/docs and /api/v1/openapi.json.
+ * The parts of the BetterGov.ph Budget API (`/api/v1/hgab/2027/*` and
+ * `/api/v1/bicam/2027/*`) the portal reads. Field names are the API's. Full
+ * reference: https://budget.bettergov.ph/docs and /api/v1/openapi.json.
  *
  * Rules the API keeps and the portal must keep too:
  * - Amounts are integer pesos. null means "this version has no such line", never zero.
- * - The NEP and the House bill are two versions of one budget: compare, never add.
+ * - The NEP, House bill, Senate and bicam are versions of one budget: compare, never add.
  * - Pairings are candidates (leads for checking), never confirmed changes.
  */
 import type { DatasetKey } from '../config';
@@ -14,6 +14,103 @@ export type BridgeGroup = 'house_only' | 'nep_only' | 'unchanged' | 'increased' 
 export const BRIDGE_GROUPS: readonly BridgeGroup[] = [
   'house_only', 'nep_only', 'unchanged', 'increased', 'decreased', 'scope_review',
 ];
+
+/** The bicameral conference's per-line state: approved work, or still pending. */
+export type BicamStatus = 'decided' | 'carried_over' | 'pending' | string;
+
+export interface BicamRow {
+  id: string;
+  kind: string;
+  title?: string | null;
+  office?: string | null;
+  region?: string | null;
+  nep_php: number | null;
+  house_php: number | null;
+  senate_php: number | null;
+  bicam_php: number | null;
+  status: BicamStatus;
+  approved: boolean;
+  approved_at: string | null;
+}
+
+export interface BicamAnnex {
+  key: string;
+  title: string;
+  department_id: string;
+  projects: number;
+  nep_php: number | null;
+  house_php: number | null;
+  senate_php: number | null;
+  url: string;
+}
+
+export interface BicamDepartmentSummary {
+  id: string;
+  roman: string;
+  name: string;
+  volume: string;
+  programmed: boolean;
+  nep_php: number | null;
+  house_php: number | null;
+  senate_php: number | null;
+  bicam_php: number | null;
+  bicam_minus_house_php: number | null;
+  bicam_minus_senate_php: number | null;
+  decided: number;
+  carried_over: number;
+  posting_delayed: boolean;
+  url: string;
+  api_url: string;
+}
+
+export interface BicamOverview {
+  title: string;
+  summary: string;
+  rules: string[];
+  totals: unknown;
+  decided: unknown;
+  departments: BicamDepartmentSummary[];
+  annexes: BicamAnnex[];
+  links: Record<string, string>;
+}
+
+export interface BicamDepartment {
+  id: string;
+  roman: string;
+  name: string;
+  volume: string;
+  starting_version: string;
+  nep_php: number | null;
+  house_php: number | null;
+  senate_php: number | null;
+  bicam_php: number | null;
+  decided: number;
+  carried_over: number;
+  posting_delayed: boolean;
+  posting_delayed_note: string | null;
+  items: { total: number; returned: number; offset: number };
+  rows: BicamRow[];
+  url: string;
+}
+
+export interface BicamMeta {
+  dataset: 'bicam';
+  fiscal_year: number;
+  currency: 'PHP';
+  scale: 'pesos';
+  senate_version: { key: string; label: string; date: string | null };
+  starting_version: string;
+  amounts_built_at: string;
+  last_decision_at: string | null;
+  notice: string;
+  [key: string]: unknown;
+}
+
+export interface BicamEnvelope<T> {
+  meta: BicamMeta;
+  data: T;
+  next_cursor?: string | null;
+}
 
 export interface Disclaimer {
   id: string;
